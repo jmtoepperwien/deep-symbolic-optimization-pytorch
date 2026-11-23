@@ -1,10 +1,7 @@
 from setuptools import setup
 import os
-from setuptools import dist
 import numpy
 from Cython.Build import cythonize
-
-dist.Distribution().fetch_build_eggs(["Cython", "numpy"])
 
 
 required = [
@@ -12,9 +9,9 @@ required = [
     "black",
     "flake8",
     "cython",
-    "numpy==1.19.5",
+    "numpy",
     "torch",
-    "numba==0.53.1",
+    "numba",
     "sympy",
     "pandas",
     "scikit-learn",
