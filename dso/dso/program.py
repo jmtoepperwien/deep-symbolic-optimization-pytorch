@@ -47,10 +47,10 @@ def _finish_tokens(tokens):
         # Extend with valid variables until string is valid
         # NOTE: This only appends onto the end of a set of tokens, even in the multi-object case!
         if Program.task.task_type != "binding":
-            tokens = np.append(
-                tokens,
-                np.random.choice(Program.library.input_tokens, size=dangling[-1]),
-            )
+            # A decision-tree library has no input tokens: pad with a terminal
+            pad = Program.library.input_tokens
+            pad = pad if len(pad) else Program.library.terminal_tokens
+            tokens = np.append(tokens, np.random.choice(pad, size=dangling[-1]))
 
     return tokens
 
@@ -87,9 +87,9 @@ def from_str_tokens(str_tokens, skip_cache=False):
             if s in Program.library.names:
                 t = Program.library.names.index(s.lower())
             elif U.is_float(s):
-                assert (
-                    "const" not in str_tokens
-                ), "Currently does not support both placeholder and hard-coded constants."
+                assert "const" not in str_tokens, (
+                    "Currently does not support both placeholder and hard-coded constants."
+                )
                 t = Program.library.const_token
                 constants.append(float(s))
             else:
@@ -151,7 +151,7 @@ def from_tokens(tokens, skip_cache=False, on_policy=True, finish_tokens=True):
     if skip_cache or Program.task.stochastic:
         p = Program(tokens, on_policy=on_policy)
     else:
-        key = tokens.tostring()
+        key = tokens.tobytes()
         try:
             p = Program.cache[key]
             if on_policy:
@@ -235,7 +235,6 @@ class Program(object):
             self._init(tokens, on_policy)
 
     def _init(self, tokens, on_policy=True):
-
         self.traversal = [Program.library[t] for t in tokens]
         self.const_pos = [
             i
@@ -255,7 +254,7 @@ class Program(object):
             )
 
         self.invalid = False
-        self.str = tokens.tostring()
+        self.str = tokens.tobytes()
         self.tokens = tokens
 
         self.on_policy_count = 1 if on_policy else 0
@@ -325,9 +324,9 @@ class Program(object):
         """Sets the program's constants to the given values"""
 
         for i, const in enumerate(consts):
-            assert (
-                U.is_float
-            ), "Input to program constants must be of a floating point type"
+            assert U.is_float, (
+                "Input to program constants must be of a floating point type"
+            )
             # Create a new instance of PlaceholderConstant instead of changing
             # the "values" attribute, otherwise all Programs will have the same
             # instance and just overwrite each other's value.

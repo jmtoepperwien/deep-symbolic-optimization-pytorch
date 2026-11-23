@@ -194,7 +194,11 @@ class RNNPolicy(Policy):
 
         actions_one_hot = F.one_hot(actions, num_classes=self.n_choices).float()
         neglogp_per_step = safe_cross_entropy(actions_one_hot, logprobs, axis=2)
-        neglogp = torch.sum(neglogp_per_step * mask, dim=1)
+        # Padded steps may log a -inf prior: select, do not multiply (inf * 0 = nan)
+        neglogp_per_step = torch.where(
+            mask > 0, neglogp_per_step, torch.zeros_like(neglogp_per_step)
+        )
+        neglogp = torch.sum(neglogp_per_step, dim=1)
 
         entropy_gamma_decay = torch.tensor(
             [entropy_gamma**t for t in range(self.max_length)],
@@ -286,7 +290,7 @@ class RNNPolicy(Policy):
             old_indices = []
             for idx, a in enumerate(actions):
                 tokens = _finish_tokens(a)
-                key = tokens.tostring()
+                key = tokens.tobytes()
                 if key not in Program.cache.keys() and n_novel < n:
                     new_indices.append(idx)
                     n_novel += 1
