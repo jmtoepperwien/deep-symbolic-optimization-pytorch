@@ -1,4 +1,4 @@
-from setuptools import setup
+from setuptools import find_packages, setup
 import os
 import numpy
 from Cython.Build import cythonize
@@ -42,7 +42,7 @@ setup(
     version="1.0dev",
     description="Deep symbolic optimization.",
     author="LLNL",
-    packages=["dso"],
+    packages=find_packages(include=["dso", "dso.*"]),
     setup_requires=["numpy", "Cython"],
     ext_modules=cythonize([os.path.join("dso", "cyfunc.pyx")]),
     include_dirs=[numpy.get_include()],
